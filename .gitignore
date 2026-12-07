@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.build/
+*.dll
+*.so
+*.dylib
+*.aux
+*.bbl
+*.blg
+*.log
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+.DS_Store
+Thumbs.db

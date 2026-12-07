@@ -1,0 +1,45 @@
+{
+  "finished_utc": "2026-12-06T08:15:40.256249+00:00",
+  "python": "3.12.7 (tags/v3.12.7:0b05ead, Oct  1 2024, 03:06:41) [MSC v.1941 64 bit (AMD64)]",
+  "executable": "D:\\temp\\course\\CS462\\tmp\\nb3_venv\\Scripts\\python.exe",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "numpy": "2.5.3",
+  "matplotlib": "3.11.1",
+  "compiler": "g++.EXE (Rev6, Built by MSYS2 project) 13.2.0",
+  "seeds": [
+    1000,
+    1001,
+    1002,
+    1003,
+    1004
+  ],
+  "configurations": 100,
+  "workers": 8,
+  "tests_passed": 13,
+  "test_seconds": 1.225624799990328,
+  "training_and_evaluation_seconds": 2.0996794999809936,
+  "summary_seconds": 1.895349400001578,
+  "figure_seconds": 0,
+  "elapsed_seconds": 7.188136199984001,
+  "verification": {
+    "seed_runs_checked": 500,
+    "checkpoint_fields": [
+      "goals",
+      "plans",
+      "intended_shortest"
+    ],
+    "figure_pngs": {}
+  },
+  "source_sha256": {
+    "src\\__init__.py": "0fe3ee649ba6a432fc3c1e3e4a0741bf55f95894ba47b899e4fdc411f8620db3",
+    "src\\envs.py": "79e4e6e5eef6fa8ccaace6156fe658ee252d6aabcd720f5fe7856ed74661f13a",
+    "src\\experiments.py": "34ec9f3718915424fa4fe5cd5af9b4371fc3387f93e396f8e365d4d765d3b739",
+    "src\\planners.py": "0363e319d33bc21bf6d73ca561d2b67dc83932e32fb66a759971b5887775964f",
+    "src\\plotting.py": "71c141b6edc992fc741b964290bfd94c127013b9d7acbf469bdd53e98819ddc7",
+    "src\\reporting.py": "3ac5030120359354bf66e86c6c3025ab4c0b0df8778c74320e531bf1ed914eb4",
+    "src\\kernel.cpp": "ad7676567469a836c2ce7ee2a97ae44fa922c726942ddea939989f9c6efadbf1",
+    "run_all.py": "5391b861d0c3f8987aa2bdd62f6e7694a2407fd957005724a3e35f8d28eb7394",
+    "tests\\test_sanity.py": "8ed92a66bed8a5c0f306697042e92a53085bfe90fd0011c337ef4ff70a0b1c34",
+    "requirements.txt": "8d677e2c11a0240480f27140fd3f885d65b4faf5b0cf0f90cf9eba9737db7363"
+  }
+}

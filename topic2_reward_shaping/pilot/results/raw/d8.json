@@ -1,0 +1,619 @@
+[
+  {
+    "method": "sparse",
+    "beta": 0.25,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "naive_dense",
+    "beta": 0.25,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "fixed_pbrs",
+    "beta": 0.25,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "blind_decay_pbrs",
+    "beta": 0.25,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "naive_decay_pbrs",
+    "beta": 0.25,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.25,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "sparse",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "naive_dense",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "fixed_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "blind_decay_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "naive_decay_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1",
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "sparse",
+    "beta": 0.75,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "naive_dense",
+    "beta": 0.75,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "fixed_pbrs",
+    "beta": 0.75,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "blind_decay_pbrs",
+    "beta": 0.75,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "naive_decay_pbrs",
+    "beta": 0.75,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.75,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "sparse",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1",
+      "E3_mechanism",
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "naive_dense",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1",
+      "E3_mechanism",
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "fixed_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1",
+      "E3_mechanism",
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "blind_decay_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1",
+      "E3_mechanism"
+    ]
+  },
+  {
+    "method": "naive_decay_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1",
+      "E3_mechanism"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1",
+      "E3_mechanism",
+      "E3_algorithm",
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "sparse",
+    "beta": 2.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "naive_dense",
+    "beta": 2.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "fixed_pbrs",
+    "beta": 2.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "blind_decay_pbrs",
+    "beta": 2.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "naive_decay_pbrs",
+    "beta": 2.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 2.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E1"
+    ]
+  },
+  {
+    "method": "sparse",
+    "beta": 1.0,
+    "algo": "sarsa",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "naive_dense",
+    "beta": 1.0,
+    "algo": "sarsa",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "fixed_pbrs",
+    "beta": 1.0,
+    "algo": "sarsa",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "sarsa",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "sparse",
+    "beta": 1.0,
+    "algo": "expected_sarsa",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "naive_dense",
+    "beta": 1.0,
+    "algo": "expected_sarsa",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "fixed_pbrs",
+    "beta": 1.0,
+    "algo": "expected_sarsa",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "expected_sarsa",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E3_algorithm"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 25,
+    "eta": 0.25,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 25,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 25,
+    "eta": 0.9,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.25,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.9,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 1000,
+    "eta": 0.25,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 1000,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 0.5,
+    "algo": "q_learning",
+    "tau": 1000,
+    "eta": 0.9,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 25,
+    "eta": 0.25,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 25,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 25,
+    "eta": 0.9,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.25,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.9,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 1000,
+    "eta": 0.25,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 1000,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 1000,
+    "eta": 0.9,
+    "recover": false,
+    "suites": [
+      "E4_sensitivity"
+    ]
+  },
+  {
+    "method": "naive_dense",
+    "beta": 0.01,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "pilot_dense_scale"
+    ]
+  }
+]

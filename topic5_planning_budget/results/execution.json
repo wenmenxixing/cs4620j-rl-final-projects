@@ -1,0 +1,126 @@
+{
+  "finished_utc": "2026-12-06T08:19:34.970826+00:00",
+  "python": "3.12.7 (tags/v3.12.7:0b05ead, Oct  1 2024, 03:06:41) [MSC v.1941 64 bit (AMD64)]",
+  "executable": "D:\\temp\\course\\CS462\\tmp\\nb3_venv\\Scripts\\python.exe",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "numpy": "2.5.3",
+  "matplotlib": "3.11.1",
+  "compiler": "g++.EXE (Rev6, Built by MSYS2 project) 13.2.0",
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29
+  ],
+  "configurations": 100,
+  "workers": 8,
+  "tests_passed": 13,
+  "test_seconds": 0.19243620001361705,
+  "training_and_evaluation_seconds": 8.389571499981685,
+  "summary_seconds": 2.157303999993019,
+  "figure_seconds": 6.463417599996319,
+  "elapsed_seconds": 19.066164700023364,
+  "verification": {
+    "seed_runs_checked": 3000,
+    "checkpoint_fields": [
+      "goals",
+      "plans",
+      "intended_shortest"
+    ],
+    "figure_pngs": {
+      "fig0_topic5_environments.png": {
+        "pixels": [
+          3456,
+          1804
+        ],
+        "dpi": [
+          299.9994,
+          299.9994
+        ],
+        "sha256": "7354e3cb50b9d5ff5eeb86786cfe05dc8a3dba707bcff42b4efcfea7c4f9d14f"
+      },
+      "fig1_static_budget_frontier.png": {
+        "pixels": [
+          3484,
+          2308
+        ],
+        "dpi": [
+          299.9994,
+          299.9994
+        ],
+        "sha256": "a53e594b21abfd78125cee86bb56906b0c41dcfb0e0985694f6128be88bf2d71"
+      },
+      "fig2_two_stage_recovery.png": {
+        "pixels": [
+          4564,
+          2308
+        ],
+        "dpi": [
+          299.9994,
+          299.9994
+        ],
+        "sha256": "b461cffbff0d0c91d85b68ec481e02644cae2c0fdd5b484589549e529076d2ab"
+      },
+      "fig3_stale_and_stochastic.png": {
+        "pixels": [
+          3964,
+          2188
+        ],
+        "dpi": [
+          299.9994,
+          299.9994
+        ],
+        "sha256": "5c75c95f7bfe6c370624ec178ed03103eb6f1093159f2d7fd9637c2ae9eaf32a"
+      },
+      "fig4_ablations_and_sensitivity.png": {
+        "pixels": [
+          3604,
+          2494
+        ],
+        "dpi": [
+          299.9994,
+          299.9994
+        ],
+        "sha256": "28dfc2550589482ef4552c6c3f976cb0c6719ce28b83d5650a47e7e37370bf5a"
+      }
+    }
+  },
+  "source_sha256": {
+    "src\\__init__.py": "0fe3ee649ba6a432fc3c1e3e4a0741bf55f95894ba47b899e4fdc411f8620db3",
+    "src\\envs.py": "79e4e6e5eef6fa8ccaace6156fe658ee252d6aabcd720f5fe7856ed74661f13a",
+    "src\\experiments.py": "34ec9f3718915424fa4fe5cd5af9b4371fc3387f93e396f8e365d4d765d3b739",
+    "src\\planners.py": "0363e319d33bc21bf6d73ca561d2b67dc83932e32fb66a759971b5887775964f",
+    "src\\plotting.py": "d26808012b31dd12f363693894699a1b69903918e77f19fb0404d42ea2fdc9f8",
+    "src\\reporting.py": "3ac5030120359354bf66e86c6c3025ab4c0b0df8778c74320e531bf1ed914eb4",
+    "src\\kernel.cpp": "ad7676567469a836c2ce7ee2a97ae44fa922c726942ddea939989f9c6efadbf1",
+    "run_all.py": "5391b861d0c3f8987aa2bdd62f6e7694a2407fd957005724a3e35f8d28eb7394",
+    "tests\\test_sanity.py": "8ed92a66bed8a5c0f306697042e92a53085bfe90fd0011c337ef4ff70a0b1c34",
+    "requirements.txt": "8d677e2c11a0240480f27140fd3f885d65b4faf5b0cf0f90cf9eba9737db7363"
+  }
+}

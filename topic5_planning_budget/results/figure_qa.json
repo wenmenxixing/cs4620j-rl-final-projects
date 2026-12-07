@@ -1,0 +1,49 @@
+{
+  "contract_version": "1.0",
+  "expert_skill": "sci-skills-scientific-figures",
+  "project_id": null,
+  "paper_family": null,
+  "stage_id": null,
+  "task_id": null,
+  "task_status": "COMPLETE",
+  "inputs_reviewed": [
+    "results/manifest.json",
+    "results/runs/",
+    "results/summary.json",
+    "src/envs.py",
+    "src/plotting.py"
+  ],
+  "outputs": [
+    "figures/fig0_topic5_environments.pdf",
+    "figures/fig0_topic5_environments.png",
+    "figures/fig1_static_budget_frontier.pdf",
+    "figures/fig1_static_budget_frontier.png",
+    "figures/fig2_two_stage_recovery.pdf",
+    "figures/fig2_two_stage_recovery.png",
+    "figures/fig3_stale_and_stochastic.pdf",
+    "figures/fig3_stale_and_stochastic.png",
+    "figures/fig4_ablations_and_sensitivity.pdf",
+    "figures/fig4_ablations_and_sensitivity.png"
+  ],
+  "evidence_status": [
+    "EXECUTED_LOCAL"
+  ],
+  "assumptions": [
+    "Per-seed mean curves at matched real checkpoints. Pointwise intervals. Figure captions and conditional estimands appear in README.md."
+  ],
+  "author_input_needed": [],
+  "manual_actions": [],
+  "quality_checks": [
+    "Verified 3,000 primary seed runs against their checkpoint series.",
+    "Compared all 864 state/action/phase transitions in the two changing mazes with supplied NB4.",
+    "Independently replayed one saved seed from each of 100 configurations and matched every endpoint and checkpoint.",
+    "Rebuilt all five figures using --plot-only and matched every PNG SHA-256 to the full-run artifact.",
+    "Inspected all five rendered PDF pages visually. Checked all text bounding boxes lie within page bounds, all pages have selectable text, and none embeds raster images.",
+    "All five PNG files have 300-DPI metadata. Pixel sizes and hashes appear in execution.json."
+  ],
+  "conflicts": [],
+  "conflict_resolution_status": "NOT_REQUIRED",
+  "merge_permission": "orchestrator_only",
+  "recommended_next_action": "Use the verified figures together with the captions and estimand definitions in README.md.",
+  "stage_acceptance_recommendation": "NOT_ASSESSED"
+}

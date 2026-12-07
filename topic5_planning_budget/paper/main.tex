@@ -1,0 +1,253 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[letterpaper,left=.74in,right=.74in,top=.74in,bottom=.76in,columnsep=.25in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{newtxtext,newtxmath,microtype,graphicx,booktabs,amsmath,caption,enumitem}
+\renewcommand{\ttdefault}{pcr}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}{figures/}}
+\captionsetup{hypcap=false,font=small,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false}
+\setcounter{figure}{-1}
+\setcounter{secnumdepth}{1}
+\setlength{\parindent}{1em}
+\setlength{\tabcolsep}{4pt}
+\setlength{\textfloatsep}{11pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{12pt plus 2pt minus 2pt}
+\newcommand{\figtop}[4][1]{\begin{minipage}{\textwidth}\centering
+\includegraphics[width=#1\linewidth]{#2}\captionof{figure}{#3}\label{#4}\end{minipage}\vspace{.7em}}
+\newcommand{\key}[1]{\textbf{#1.}\enspace}
+\raggedbottom
+\begin{document}
+\twocolumn[{\centering
+{\Large\bfseries Where Should a Planning Budget Go?\par}
+\vspace{3pt}{\Large\bfseries Selective Backups, Two-Stage Recovery, and\\ Model-Error Amplification in Tabular Dyna\par}
+\vspace{9pt}{[Student 1], [Student 2], [Student 3]\par}
+\vspace{3pt}{CS4620J: Reinforcement Learning, Fall 2026\par}
+\vspace{14pt}
+\begin{minipage}{.92\textwidth}\small
+\noindent\textbf{Abstract.}\enspace
+When does another simulated update help an agent earn more reward from a fixed number of real interactions? We compare tabular Dyna planners in static, changing, and stochastic mazes, counting real interactions and applied planning updates separately. A five-seed pilot (1000--1004) preceded tests on 30 disjoint paired seeds (0--29). In a static maze, prioritized sweeping earned 183.07 goals against 184.53 for uniform Dyna-Q while using one eighth as many backups. An exploration bonus reduced final shortest-route attainment there but helped agents discover an unvisited shortcut. With a bonus and prioritized updates, recovery took 6.40 steps to detect a blocked route and 435.27 more to stabilize. Opening a shortcut reversed this pattern. Under 20\% action slip, increasing uniform planning from five to fifty updates cost 14.53 goals. Reliability gating recovered some of the loss from single-sample prioritization, but uniform gated proposals and empirical successor counts each earned more goals. During a 600-step model freeze, gating reduced wrong backups more than twentyfold with no clear improvement in post-change reward. These results distinguish budgets spent propagating reliable evidence from budgets spent replaying an unrepresentative outcome.
+\end{minipage}\par\vspace{12pt}}]
+\section{Introduction}
+A robot reaches a goal through a narrow gate. One real arrival establishes a reward, and repeated simulated backups can carry that information back to earlier decisions before the robot completes another trip. Once the route is learned, the same simulations have little left to change. If the gate closes, a backup can even strengthen a route the robot can no longer take. A gate that quietly opens elsewhere poses a different problem. The previous route still earns reward, so the agent may keep using it without collecting the evidence a planner needs.
+
+These are variations on the Dyna experiments of CS4620J Lecture~4 and Notebook~4 (NB4). Lecture~8 motivates a further question about learned dynamics. Even when the environment stays fixed, the last observed movement can be an unusual one. A planner that gives large value changes first access to its budget may repeatedly select precisely that movement.
+
+We ask which state--action pairs merit simulated updates under a fixed budget of real experience. We test three predictions. \textbf{H1} predicts that a residual queue can approach high-budget Dyna-Q's static reward with fewer updates and that keeping stale actions attractive incurs overhead. \textbf{H2} predicts that a blocked route is detected quickly but takes time to replace, whereas a shortcut is chiefly limited by discovery. \textbf{H3} predicts that repeated last-sample updates can hurt under slip or stale dynamics, that gating reduces exposure to unreliable targets, and that empirical transition counts offer a stronger remedy under stationary slip.
+
+\newpage
+\key{Contributions}
+First, we measure goals against both real experience and applied simulated updates, including when a queue empties early. Second, we measure the first encounter with a changed transition separately from subsequent confirmation of a shortest route. Third, a stationary slip sweep and a timed model-write freeze distinguish variation in a valid transition from an obsolete prediction. Fourth, matched ablations change the proposal rule, reliability gate, or stopping rule and expose cases where the adaptive design loses to a simpler baseline.
+
+\section{Background and Related Work}
+Dyna interleaves real experience, model learning, and planning through a shared value function \cite{sutton90,sutton91}. A real transition supplies a Q-learning target \cite{watkins}. Dyna-Q also stores its outcome for later updates. In the blocking and shortcut examples of Sutton and Barto \cite[Ch.~8, Examples 8.2--8.3]{sb}, Dyna-Q+ adds an age-dependent reward in simulation so that long-neglected actions can become attractive in the real environment.
+
+Prioritized sweeping directs planning to states affected by a value change \cite{moore}. Queue-Dyna likewise schedules updates to use a limited computational budget \cite{peng}. The original sweeping work explicitly addresses stochastic systems. This distinction matters here. Our label \emph{PS} denotes a last-successor implementation with a relaxed Q-update. Count PS retains a successor distribution and supplies a separate stochastic reference.
+
+Janner et al.\ \cite{mbpo} study how model error limits the value of synthetic experience and use short rollouts from real states. Our rollouts consist of one transition. Error can still propagate when an unusually favorable transition is replayed and its value is passed to predecessors. The experiment therefore varies the frequency and selection of one-step backups while keeping rollout depth fixed.
+
+
+\twocolumn[{\figtop[.88]{fig0_topic5_environments.pdf}{Four testbeds share a start (S) and goal (G). Blue traces follow a shortest path under intended motion. Closing the right gate forces a detour. Opening it leaves the old route available. The stochastic control preserves the static geometry.}{fig:env}}]
+\section{Method and Study Design}
+\subsection*{Dynamics and real updates}
+Each $6\times9$ grid starts at $(5,3)$ and ends at $(0,8)$ in zero-based coordinates (Fig.~\ref{fig:env}). The goal pays one and all other transitions pay zero. Walls and boundaries induce self-loops. Reaching the goal or taking 400 steps resets position. The global clock continues across episodes, and a time-limit transition still bootstraps unless it reached the goal. Static and stochastic runs last 4,000 interactions on a left-gate layout whose intended shortest path takes 16 steps. BlockingMaze closes the right gate and opens the left after step 1,000 of 4,000 (10 to 16 steps). ShortcutMaze opens a right gate after step 3,000 of 6,000 (16 to 10). The first changed interactions are 1,001 and 3,001.
+
+For $p\in\{0,.1,.2,.3\}$, the intended action occurs with probability $1-p$ and each perpendicular action with $p/2$. Define $u(z)=1$ at the goal and $u(z)=\gamma\max_b Q(z,b)$ elsewhere. For an executed pair $k=(s,a)$ and real successor $z$, all learners take the same direct step
+\begin{equation}
+ Q(k)\gets Q(k)+\alpha[u(z)-Q(k)].
+ \label{eq:real}
+\end{equation}
+We use $Q_0=0$, $\alpha=.2$, $\gamma=.95$, and $\epsilon=.1$. During training, tied greedy actions are sampled uniformly. Greedy evaluation uses the first maximum in up, right, down, left order.
+
+\key{Uniform planning}
+Dyna-Q draws observed pairs uniformly with replacement and reuses their latest successor. Dyna-Q+ initializes untried actions in each newly visited state as self-loops. Its simulated target adds $.001\sqrt{\tau_k}$, where $\tau_k$ counts real steps since execution, or since time zero for an untried action. Real rewards always follow Eq.~\ref{eq:real}.
+
+\subsection*{Which pairs receive a backup?}
+For PS, let $\hat z_k$ be the latest successor and let $\delta_k=u(\hat z_k)-Q(k)$. A deduplicated queue selects the highest absolute residual above $\theta=.001$. Ties use pair index. When a successor is replaced, its old predecessor link is removed. Any change in $\max_b Q(s,b)$ schedules affected predecessors. The updated pair is reconsidered because $\alpha<1$ can leave a residual. An empty queue ends planning before the cap.
+
+\key{Adaptive and Adaptive+}
+Each pair begins with confidence $c_k=1$. On an experienced pair with a cached prediction, compare the new real outcome with the cache \emph{before} replacing it. Reward and termination are determined by the successor. Then
+\begin{equation}
+ c_k\gets c_k+.25\big[\mathbf 1\{z=\hat z_k\}-c_k\big].
+ \label{eq:conf}
+\end{equation}
+Adaptive queues a pair only when $c_k\geq c_{\min}=.75$ and $c_k|\delta_k|>\theta$. It uses step size $\alpha c_k$ in simulation. A single mismatch from $c_k=1$ gives exactly $.75$, which still qualifies. Persistent disagreement can close the gate. Observations continue to update confidence on ineligible pairs.
+
+Adaptive+ also represents untried actions as self-loops and adds $\min(.001\sqrt{\tau_k},.05)$ to eligible simulated targets. One modeled pair is revisited cyclically per real interaction so that an aging action can re-enter a dormant queue. The cap applies to planning attempts. Work counts only applied backups.
+
+\key{Count PS}
+For observed outcome counts $N(k,z)$, the target is
+\begin{equation}
+ \hat u(k)=\frac{\sum_z N(k,z)\,u(z)}{\sum_z N(k,z)}.
+\end{equation}
+Count PS schedules absolute expected residuals and retains an edge for every observed successor. Its updates may sum several outcome terms. Its memory and arithmetic therefore differ from those of last-successor PS.
+
+
+\clearpage
+\subsection*{Adaptive planning loop}
+The following steps summarize both adaptive variants. A scheduling operation removes a superseded queue entry and inserts the current weighted residual only if both gates pass. In Adaptive+, $\delta$ includes the capped bonus. Behavior observes only real outcomes and its own model.
+
+\begin{enumerate}[leftmargin=1.55em,itemsep=3pt,topsep=3pt]
+\item Execute an $\epsilon$-greedy action. Advance the clock. For an experienced, cached pair, update confidence using Eq.~\ref{eq:conf}. Record the real execution time.
+\item When model writes are enabled, initialize missing actions for the bonus variant and install the observed successor, redirecting the predecessor edge.
+\item Apply Eq.~\ref{eq:real}. Schedule predecessors of a changed state value and schedule the executed pair if modeled. In Adaptive+, also schedule the next cyclic candidate.
+\item For at most $n$ attempts, pop the largest priority. Stop if the queue is empty. Recompute $\delta_k$ and skip an entry if either gate now fails.
+\item For each accepted entry, apply $Q(k)\gets Q(k)+\alpha c_k\delta_k$. Count one backup, schedule affected predecessors, and reconsider $k$. Continue at step 4 until the cap or an empty queue ends this real step.
+\end{enumerate}
+
+\key{Controlled staleness}
+Independently of action slip, the deterministic BlockingMaze freezes model writes for $L\in\{0,100,300,600\}$ real interactions immediately after the barrier shift. Both replacement of known transitions and insertion of newly visited pairs wait. Direct learning, confidence comparisons, and planning continue. A frozen prediction can therefore be contradicted even while the agent is unable to correct it. When writes resume, a pair is repaired on a subsequent visit. Missed observations are never replayed into the model.
+
+\key{Matched controls}
+PS + bonus uses the same capped bonus, synthetic actions, and aging scan as Adaptive+, with unit weight and no confidence gate. Uniform gated uses Adaptive's eligibility, weighted residual test, and step size, but samples uniformly from modeled pairs. Rejected draws consume an attempt. Fixed rank keeps the PS ordering while the queue has work and fills spare attempts with uniform backups. It can apply below-threshold residuals. The controls share the cap of 50, so a selection rule may change both the distribution and number of accepted updates.
+
+\newpage
+\subsection*{Outcomes, pairing, and uncertainty}
+\key{Two budgets}
+We count original goals acquired online, real interactions, and actual simulated updates. We track candidate draws separately. A direct update never spends the planning budget. The mean of each seed's goals per 1,000 backups is undefined at zero backups. On the static maze, a point belongs to the observed frontier if no tested E1 mean attains at least as many goals with at most as much work and improves strictly on either coordinate.
+
+\key{Two recovery clocks}
+At checkpoints 25 real interactions apart, we freeze the greedy policy and compare its intended start-to-goal path with the breadth-first minimum for the current layout. Stage~1 ends on the first real attempt at any state--action pair whose old and new outcomes differ. On BlockingMaze this includes attempting the closed gate. This diagnostic can register a pair that the learner never previously executed. Stage~2 is the additional time until the third consecutive optimal checkpoint at or after discovery. A later checkpoint can lose optimality. Conditional means include only seeds attaining the relevant event. The restricted time from the shift assigns the entire 3,000-step post-change horizon to each unconfirmed seed.
+
+\key{Exact evaluation under slip}
+For a frozen greedy policy $\pi$, form its true transition matrix. Let $T$ be its non-goal to non-goal block and $g$ its column of one-step goal-entry probabilities. With state order ending in the goal, set
+\begin{equation}
+ B_d=\begin{pmatrix}dT&g\\0&1\end{pmatrix}.
+\end{equation}
+The start-to-goal entry of $B_d^{400}$ equals the success probability at $d=1$ and expected discounted first-goal reward at $d=\gamma$. This distinguishes prompt arrival from a success late in the episode. For an applied last-sample backup, $1-P(\hat z_k\mid k)$ is its expected disagreement with an independent true outcome. Its mean over the applied backups of one seed gives that seed's mismatch fraction. In a deterministic freeze the sum counts wrong successors exactly. Count PS has no unique replayed outcome.
+
+\key{Inference}
+Pilot seeds 1000--1004 exercised the full design. Confirmatory seeds 0--29 were paired across all 100 distinct configurations, including shared conditions reused across panels. Each seed fixes real exploration, tie-breaking, and slip draws by interaction. Planning uses a separate random stream. A seed is one replicate. We use 2,000 percentile bootstrap draws (RNG seed 46205), resampling seeds for means, within-seed differences for contrasts, and attaining seeds for conditional latencies. Attainment proportions use Wilson 95\% intervals. Intervals are pointwise and unadjusted across comparisons. The threshold grid is exploratory.
+
+
+\twocolumn[{\figtop[.85]{fig1_static_budget_frontier.pdf}{Static efficiency at equal real-interaction checkpoints. A and B plot the same learning histories against interactions and applied planning updates. Horizontal bars in B show uncertainty in variable work. C shows shortest-route attainment with Wilson intervals. D shows the mean frontier at 4,000 steps. Open/filled markers denote caps 5/50. PS and Adaptive coincide.}{fig:static}}]
+\section{Experiments and Analysis}
+\subsection*{E1. Static efficiency frontier}
+Increasing uniform Dyna-Q's cap from 5 to 50 gained 13.80 goals [10.77, 17.10] over 4,000 real steps, at the cost of 180,000 extra backups. The model-free baseline earned 7.63 goals. In this deterministic geometry, an observed transition remains valid throughout training. The question is how often its value still needs updating.
+
+PS and Adaptive behaved identically on every static seed at both caps. Predictions matched on revisits, so the gate stayed open at unit weight. At cap 50 they earned 183.07 goals against 184.53 for Dyna-Q. The paired difference was $-1.47$ [$-3.90$, $0.50$]. The queue used 23,977 backups against 200,000, an 8.3-fold difference. This supports H1's efficiency prediction. The interval allows a small reward loss, and the experiment sets no formal equivalence margin.
+
+The cap-5 queue is useful when planning updates themselves are expensive. It reached the same mean goals as Dyna-Q(5) with 13,044 backups instead of 20,000. Raising the queue cap admitted more updates around informative real transitions. A larger nominal cap thus has different implications for a queue that can stop and for uniform replay that always exhausts it.
+
+\noindent\begin{minipage}{\columnwidth}
+\captionof{table}{Static maze at 4,000 real steps. Entries are seed means. The last column counts seeds whose final greedy route has length 16.}
+\label{tab:e1}\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule Planner (cap)& Goals & Backups & Shortest\\ \midrule
+Q-learning (0)&7.63&0&1/30\\
+Dyna-Q (5)&170.73&20,000&28/30\\
+PS / Adaptive (5)&170.73&13,044&28/30\\
+Dyna-Q (50)&184.53&200,000&30/30\\
+PS / Adaptive (50)&183.07&23,977&29/30\\
+Dyna-Q+ (50)&160.53&200,000&18/30\\
+Adaptive+ (50)&188.37&199,344&20/30\\ \bottomrule
+\end{tabular}\end{minipage}
+
+\medskip
+Adding the capped bonus to Adaptive generated 175,367 extra backups and changed cumulative goals by $+5.30$ [$-5.37$, $18.47$]. Final shortest-route attainment fell from 97\% to 67\%, a paired drop of 30 percentage points [13, 50]. Training goals sum thousands of exploratory decisions, whereas final attainment tests one frozen policy. Adaptive+ could collect many goals during training and still end with an attractive detour.
+
+This distinction changes how to read Fig.~\ref{fig:static}D. Adaptive+(50) is on the observed mean frontier because it attained the largest cumulative goal count. The interval for its paired gain over Adaptive spans zero, and its last greedy policy was less often optimal. Selecting the frontier's highest point alone would conceal both the additional work and the cost to final route quality.
+
+
+\twocolumn[{\figtop{fig2_two_stage_recovery.pdf}{Recovery after the blocking (upper) and shortcut (lower) changes. Vertical dotted lines mark the shifts. Middle panels split latency into first contact and subsequent confirmation. Labels give the number attaining each event. A missing stage has no eligible observations. Rightmost panels show post-change planning work. The curves use the model-free baseline and cap-50 planners.}{fig:recovery}}]
+\subsection*{E2. Recovery after a route changes}
+\key{Blocking}
+After the right gate closed, all 30 seeds for every main planner encountered a changed transition. The old policy itself provided a reason to visit the barrier. At cap 50, Adaptive+ took 6.40 real steps on average to encounter a changed pair and 435.27 additional steps to confirm the new route. Dyna-Q+ took 7.73 and 772.27 steps. Both confirmed in 30/30 seeds (Wilson interval [0.886, 1.000]). The chief difference was what happened \emph{after} the first contradictory evidence.
+
+A learner that strikes the closed gate knows that its old route fails. It has yet to learn a path through the far-left opening. Stage~2 includes that exploration, propagation to predecessors, and the time taken to confirm a policy across checkpoints. It is therefore an operational measure of stabilization. It does not isolate the speed of a queue operation. Without a bonus, Adaptive(50) confirmed in 13/30 seeds (Wilson [0.274, 0.608]). It earned 52.00 post-change goals against 140.97 for Adaptive+.
+
+\key{Shortcut}
+When the right gate opened, the old 16-step path continued to pay. PS(50) and Adaptive(50) discovered a changed transition in 4/30 seeds each. Neither confirmed the new shortest route in any seed (Wilson [0.000, 0.114]). An agent can thus look productive on cumulative goals while missing the shortcut throughout its evaluation window.
+
+\noindent\begin{minipage}{\columnwidth}
+\captionof{table}{Change-point outcomes at cap 50. Each cell in the two stage columns gives conditional mean real steps and the number attaining that stage in parentheses, out of 30. A dash means no confirmation.}
+\label{tab:e2}\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule Planner& Stage 1&Stage 2&Post goals\\ \midrule
+\multicolumn{4}{@{}l}{\emph{BlockingMaze}}\\
+Dyna-Q+ &7.73 (30)&772.27 (30)&120.10\\
+Adaptive &19.50 (30)&1,572.69 (13)&52.00\\
+Adaptive+ &6.40 (30)&435.27 (30)&140.97\\
+\addlinespace
+\multicolumn{4}{@{}l}{\emph{ShortcutMaze}}\\
+Dyna-Q+ &397.30 (30)&297.70 (30)&223.63\\
+PS / Adaptive &1,319.25 (4)&--- (0)&164.20\\
+Adaptive+ &444.23 (30)&113.27 (30)&232.83\\
+\bottomrule\end{tabular}\end{minipage}
+
+\medskip
+Adaptive+ confirmed in all 30 shortcut seeds. The sequence reversed relative to blocking, with 444.23 steps to discovery and 113.27 thereafter. Dyna-Q+ discovered the shortcut sooner on average, but took 297.70 further steps to confirm it. With all 30 seeds attaining both stages, these conditional means cover the same population. Relative to Adaptive, Adaptive+ gained 68.63 post-change goals [65.43, 71.87] for 147,184 additional post-change backups.
+
+H2 holds most clearly when event counts accompany latency. A shortcut discovery mean of 1,319.25 describes only four successful discoveries. When all 30 seeds contribute, the restricted time to confirmation is 3,000 for Adaptive and 557.50 for Adaptive+. With a bonus in place, the higher cap is still not an automatic reward gain. Adaptive+(5) confirmed all shortcut seeds and earned 233.27 post-change goals using 14,992 post-change backups. Faster stabilization and higher online reward are distinct objectives.
+
+
+\twocolumn[{\figtop[.92]{fig3_stale_and_stochastic.pdf}{Model error under two interventions. Top row shows training goals, exact discounted policy return, and single-sample mismatch under slip. Bottom row shows post-change goals and planning diagnostics for the blocking freeze. Wrong-backup counts cover only the freeze, whereas post-change goals cover all 3,000 real interactions after the shift.}{fig:error}}]
+\subsection*{E3. Stochastic slip and a frozen model}
+\key{Sign reversal}
+With geometry fixed, the paired gain from increasing uniform Dyna-Q's cap shrank from $+13.80$ goals at $p=0$ to $-5.03$ at $p=.1$, $-14.53$ at $p=.2$, and $-8.67$ at $p=.3$ (Table~\ref{tab:e3}). The interval at $.1$ spans zero. At both higher slip rates, the entire interval favors the smaller budget. Thus the reversal has direct evidence at two tested probabilities. The exact crossover remains uncertain.
+
+\noindent\begin{minipage}{\columnwidth}
+\captionof{table}{Dyna-Q cap comparison over 4,000 real steps. The difference and pointwise 95\% interval use paired seeds. Each higher-cap run spent 180,000 extra backups.}
+\label{tab:e3}\centering\small
+\begin{tabular}{@{}crrrl@{}}
+\toprule $p$ & Goals (5)& Goals (50)& $\Delta$ & 95\% CI\\ \midrule
+0 &170.73&184.53&$+13.80$&[10.77, 17.10]\\
+.1&139.37&134.33&$-5.03$&[$-17.17$, 4.23]\\
+.2&110.77&96.23&$-14.53$&[$-24.20$, $-5.07$]\\
+.3&88.83&80.17&$-8.67$&[$-13.83$, $-4.13$]\\
+\bottomrule\end{tabular}\end{minipage}
+
+\medskip
+\key{Outlier amplification}
+PS(50) earned just 27.73 goals at $p=.2$. Its replayed successors had 38.2\% expected disagreement, against 33.5\% for uniform Dyna-Q(50). A slip that replaces a familiar successor with one of very different value can create a large $|\delta|$. The max-priority rule moves the pair forward, and a relaxed update may leave sufficient residual to schedule it again. Changes in predecessor values can carry that one observation beyond its source. The aggregate counters support this mechanism but do not identify which individual slip caused a policy change.
+
+\key{Reliability and model representation}
+Gating raised PS from 27.73 to 60.10 goals, a gain of 32.37 [19.23, 44.50], while using 52,524 fewer backups. Mismatch fell to 29.1\%. Still, Dyna-Q(5) earned 110.77 goals with 20,000 backups. Discounted return of the final greedy policy was .040 for PS, .218 for Adaptive, and .333 for Dyna-Q(5). A lower disagreement fraction alone cannot explain the return ranking.
+
+Count PS reached 129.40 goals with 75,111 backups. Keeping empirical successor probabilities allows frequent moves to retain their weight after a slip. The cost was 346.83 stored outcome entries on average and 148,400 successor terms evaluated in applied backups. Counting a multi-outcome update as a single backup captures scheduling work incompletely. This qualifies the comparison with a last-sample planner while preserving the observed advantage in real goals.
+
+\key{Forced staleness}
+For $L=600$, PS made 4,888 wrong backups during the freeze. Adaptive made 225, a reduction by a factor of 21.7. Yet Adaptive applied 21,903 total backups within that window, compared with 5,690 for PS. The selected work moved elsewhere in the model. Both agents continued receiving real outcomes, but the replacement transition and newly visited pairs remained unavailable for simulation until writes resumed.
+
+Across the entire post-change window the two planners earned 28.57 and 28.07 goals (Adaptive and PS). Their paired difference was $+0.50$ [$-19.00$, $19.43$]. At $L=100$ the corresponding difference was $+23.80$ [1.00, 48.70]. At $L=300$ it was $-4.60$ [$-29.80$, 20.63]. The results support H3's error-suppression prediction. They do not establish a consistent reward advantage during recovery. Rejecting a disproved prediction does not teach the agent where the newly usable route lies.
+
+
+\twocolumn[{\figtop[.87]{fig4_ablations_and_sensitivity.pdf}{Component ablations across environments (top) and the Adaptive threshold-by-confidence sweep at 20\% slip (bottom). Cells show seed means with pointwise 95\% intervals. Work is in thousands of applied backups. Color scales are specific to each panel.}{fig:ablation}}]
+\subsection*{E4. Ablations and failure modes}
+At $p=.2$, Uniform gated earned 91.17 goals with 39,232 backups. Adaptive earned 60.10 with 93,217. The paired advantage of uniform proposals was 31.07 [18.53, 44.30]. The two planners share a single-sample model, confidence weighting, residual threshold, and cap. Replacing max-priority selection with uniform proposals therefore improved reward while applying less than half the work. The change also alters the agent's real trajectory and accepted workload. It identifies a cost of this selection rule without fixing either mediator.
+
+In the same condition, Adaptive+ gained 37.70 goals [29.73, 44.87] over PS + bonus. In the static maze their outcomes coincided. Removing the bonus, synthetic actions, and aging scan from Adaptive+ saved 175,367 backups and raised final shortest-route attainment by 30 percentage points (E1). Finally, forcing a static PS queue to spend its remaining budget produced 183.33 goals for Fixed rank against 183.07 for PS, using 200,000 against 23,977 backups. Filling an empty queue bought little additional reward.
+
+At fixed $c_{\min}=.75$, raising $\theta$ from $.001$ to $.05$ increased mean goals from 60.10 to 90.77 and cut backups to 2,727. At $c_{\min}=0$, the same threshold change raised goals from 35.70 to 99.47 with 3,784 backups at the higher threshold. Zero cutoff retains continuous confidence weighting. At $\theta=1$ every cutoff gave zero backups and Q-learning's 6.10 goals. These exploratory cells illustrate both excessive replay and complete planning starvation.
+
+\section{Discussion and Conclusion}
+A residual queue is a good use of a backup budget when cached outcomes remain accurate and useful changes are sparse. A quiet queue in an unchanged maze can mean that planning has done its job. The same quiet queue in ShortcutMaze can mean that the agent has never visited the action that would change its policy. An age bonus paid for real exploration in the latter case, while costing work and final route quality in the former.
+
+Under recurrent slip, the size of the latest residual mixes surprise with potential learning progress. Uniform gated proposals improved on the priority queue, and expected targets preserved alternative outcomes. Under a freeze, a gate could suppress obsolete predictions, but only real visits after writes resumed could repair them. A planner can propagate a known transition, an explorer can try an unvisited action, and a distributional transition model can retain evidence about several possible successors.
+
+The study covers one grid family, perpendicular slip, one global write freeze, and one-step tabular planning. Backup counts omit queue maintenance, and expected backups vary in arithmetic cost. A follow-up could replay fixed real trajectories to measure selection effects at equal work, then test the same rules online on new layouts. Timing each planner and logging the replay multiplicity of rare successors would test the proposed mechanism directly.
+
+
+\clearpage
+\bibliographystyle{unsrt}
+\bibliography{references}
+\appendix
+\section{Disjoint Pilot}
+Five pilot seeds (1000--1004) exercised all 100 configurations, including the threshold grid. The default $\theta=.001$ and $c_{\min}=.75$ were retained. Pilot numbers appear here solely to document the run before confirmation. The main estimates and intervals use the separate 30-seed cohort.
+
+On static, pilot Adaptive(50) averaged 173.60 goals and 23,622 backups. On shortcut, Adaptive+(50) confirmed in 5/5 runs, with 366.20 steps to discovery and 338.80 additional steps to confirmation. At $p=.2$, the pilot Adaptive-minus-PS contrast was $+52.40$ goals. During the 600-step freeze, the pilot paired post-change goal contrast was $-37.40$ [$-77.80$, $1.60$]. Its uncertain sign illustrates why the pilot and confirmatory samples are reported separately. The full pilot tables, trajectories and execution record are in \path{results/pilot/}.
+
+\section{Hyperparameters and Reproducibility}
+\key{Configuration}
+Use 54 states, four actions, a 400-step episode cap, $\alpha=.2$, $\gamma=.95$, $\epsilon=.1$, and zero initial Q-values. Real budgets are 4,000 (static, slip, blocking) or 6,000 (shortcut). Record every 25 real steps. E1/E2 compare Q-learning at cap 0 with Dyna-Q, Dyna-Q+, PS, Adaptive, and Adaptive+ at caps 5 and 50. E3 evaluates Q-learning, both uniform Dyna-Q budgets, and cap-50 PS and Adaptive at all four slip levels and all four freeze lengths. Count PS enters the slip sweep. The default $\theta=.001$, confidence initialization 1, EMA rate .25, cutoff .75, bonus coefficient .001, and capped bonus .05 apply as defined in Section~3. For E4 the cap is 50. The 16-cell Adaptive grid crosses $\theta\in\{.0001,.001,.05,1\}$ with $c_{\min}\in\{0,.5,.75,.95\}$.
+
+\key{Local execution}
+From the project root, \texttt{python run\_all.py {-}{-}pilot} and \texttt{python run\_all.py {-}{-}seeds 30} run the two cohorts. A C++17 kernel performs learning and planning. Python constructs the transition tables and paired real random streams, evaluates policies, computes intervals, and verifies outputs. The confirmatory record reports Windows 11, Python 3.12.7, NumPy 2.5.3, Matplotlib 3.11.1, and MinGW-w64 g++ 13.2.0. The recorded eight-worker suite took 19.07\,s end to end, including 8.39\,s for training and evaluation. Thirteen sanity tests passed. Endpoint verification covered goals, planning updates, and intended shortest-route status on all 3,000 seed runs.
+
+\key{Audit trail}
+The manifest maps experiment groups to reusable configurations. Per-seed JSON endpoints and compressed checkpoint curves are in \path{results/runs/}. \path{results/summary.json} contains sample sizes, means, limits, and paired contrasts. \path{results/execution.json} records timing, versions and source hashes. Rebuild the graphics from saved data with \texttt{python run\_all.py {-}{-}plot-only}. Figure panels showing uncertainty are descriptive across checkpoints and sensitivity cells.
+
+\section{Code Reuse and AI-Use Disclosure}
+The grid construction and changing barriers adapt the course NB4 \path{cs4620j/envs.py} GridWorld and ChangingMaze conventions. The blocking and shortcut tasks follow Sutton and Barto \cite[Examples 8.2--8.3]{sb}. Lecture~4 (Planning and Learning) and Lecture~8 (Model-Based Deep RL) motivate the planner and model-error comparisons. The project provides the tabular kernel, evaluation, statistics, and figure-generation code.
+
+\textbf{Submission disclosure template.} OpenAI Codex assisted with drafting and typesetting the paper and proposal, checking reported values against the project outputs, and compiling and inspecting the PDFs. Team members should complete the record for their own work, including [additional AI assistance, including code or figures], [other reused material and modifications], [member contributions], and [checks each member personally performed].
+\end{document}

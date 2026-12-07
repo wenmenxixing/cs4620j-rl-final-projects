@@ -1,0 +1,15 @@
+{
+  "seeds": [
+    0,
+    1,
+    2,
+    3,
+    4
+  ],
+  "jobs": 1,
+  "python": "3.12.7",
+  "numpy": "2.5.3",
+  "matplotlib": "3.11.1",
+  "training_seconds": 10.059746600018116,
+  "total_seconds": 17.459571000013966
+}

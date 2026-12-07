@@ -1,0 +1,305 @@
+\documentclass[10pt,twocolumn]{article}
+\usepackage[letterpaper,top=.64in,bottom=.67in,left=.65in,right=.65in,footskip=.34in]{geometry}
+\usepackage{amsmath,amssymb,booktabs,graphicx,multicol,caption,microtype,upquote}
+\usepackage{algpseudocode}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/}{figures/}}
+\setlength{\columnsep}{.29in}
+\setlength{\parindent}{1em}
+\setlength{\multicolsep}{5pt}
+\setlength{\emergencystretch}{1em}
+\captionsetup{font=small,labelfont=bf,hypcap=false,labelsep=period,skip=4pt}
+\setcounter{figure}{-1}
+\setcounter{secnumdepth}{2}
+\newcommand{\topic}[1]{\par\smallskip\noindent\textbf{#1}\enspace}
+\newcommand{\wideplot}[4]{\par\noindent\begin{minipage}{\linewidth}\centering \includegraphics[width=#1\linewidth]{#2}\par
+  \captionof{figure}{#3}\label{#4}\end{minipage}\par\smallskip}
+\newcommand{\cols}{\begin{multicols}{2}\raggedcolumns}
+
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\ph}{\Phi}
+\newcommand{\dm}{d_{\max}}
+\newcommand{\texpath}[1]{\path{#1}}
+\hypersetup{pdftitle={When Helpful Priors Turn Misleading},pdfauthor={CS4620J project team}}
+\begin{document}
+% Full-width exhibits alternate with balanced two-column running text.
+\onecolumn
+\begin{center}
+{\LARGE\bfseries When Helpful Priors Turn Misleading:\par
+Finite-Budget Failure Boundaries and Adaptive Dynamic\\
+Safeguards for Potential-Based Reward Shaping\par}
+\medskip
+{\large [Student 1], [Student 2], [Student 3]}\par
+CS4620J: Reinforcement Learning, Fall 2026
+\end{center}
+
+\begin{abstract}\noindent
+A distance-to-goal reward can guide a learner down a corridor or keep it bumping into a wall. We ask when potential-based reward shaping changes how many goals a tabular agent reaches within a fixed interaction budget. Five mazes share a shortest path length and differ in the number of steps the agent must initially move away from its goal. We also study a barrier that moves and one that opens a shortcut. A fresh collision receives a positive temporal-difference update when the weighted, normalized distance exceeds the initial action value. Across 30 paired seeds, increasing the fixed weight from 0.5 to 0.75 reversed the mean advantage at every tested depth. At weight 0.5, the gain fell from 119.17 goals on the aligned maze to 18.40 on the deepest detour. Reducing the weight after sustained goal-free interaction restored discovery after blocking in every seed, yet produced only 13.53 post-change goals against 67.87 for sparse learning. Using successive weights preserved exact telescoping and had little effect on deep-detour performance compared with naive decay. Restoring weight after successes improved shortcut use when distance became informative again.
+\end{abstract}
+
+\cols
+\section{Introduction}
+Imagine reaching a wall with the goal just beyond it. Moving toward the goal worked until now. Solving the maze requires turning away, but an agent that collides with the wall may increase its estimate of the very action it must abandon. This is possible even with potential-based reward shaping (PBRS), which preserves optimal policies under standard discounted-return conditions \citep{ng1999}. The practical cost is paid in interactions spent repeating or unlearning an action before a better route is sampled.
+
+\textit{Research question.} At a common training budget, when does a Manhattan-distance potential change from helping to hurting goal collection, and how much can a learner recover by reducing its weight after a run of failures? The course's tabular temporal-difference (TD) algorithms let us inspect individual updates. Its BlockingMaze and ShortcutMaze let us change whether distance is a good guide during the lifetime of the same value table.
+
+\topic{Hypotheses.} \textbf{H1} predicts a depth at which the mean fixed-minus-sparse goal difference changes from positive to negative at a fixed weight.
+\textbf{H2} predicts that stagnation-triggered attenuation improves goals over fixed PBRS at high weights on static mazes and increases successful new-route discovery after blocking.
+\textbf{H3} predicts that restoring some weight after each goal yields more post-change goals and more stable shortcut policies than irreversible attenuation when a shortcut opens.
+
+\topic{Contributions.} We (i) measure the joint effects of depth and weight on equal-length routes and test for a depth-only crossover, (ii) derive the initialization-dependent sign of a collision update and check a separate dense-reward counterexample, (iii) test a goal-free-step trigger with both strict and naive dynamic shaping, and (iv) measure discovery, stable recovery and task reward separately after a change. Their disagreement identifies a cost hidden by a successful first traversal.
+
+\section{Background and Related Work}
+Q-learning backs up the greedy successor value \citep{watkins1992}. SARSA backs up the action drawn from the behavior policy \citep{rummery1994}, and Expected SARSA averages under that policy \citep{vanseijen2009}. Each can therefore propagate a different value for an outgoing route under exploration. We use all three course TD targets with the same observations and exploration rate. The changing layouts follow the planning examples of \citet{sutton2018}, but each update here uses a real transition.
+
+The bicycle task of \citet{randlov1998} illustrates why progress rewards need scrutiny. For a static potential, \citet{ng1999} characterize transformations that preserve optimal policies. \citet{wiewiora2003} connects fixed PBRS to initializing an unshaped table with a state-dependent offset. Specifically, a shaped table initialized at $Q_0$ corresponds to an unshaped table initialized at $Q_0+\beta\ph(s)$ for action selection invariant to statewise offsets. Our study measures the finite interaction cost of that offset as geometry and weight vary. \citet{devlin2012} give a dynamic potential construction. We use their difference rule with a history-dependent scalar trigger and test separately what the trigger and the difference rule contribute. Terminal potentials matter in episodic comparisons \citep{grzes2017}. Our implementation sets the goal potential to zero and retains the physical successor at a timeout.
+\end{multicols}
+
+\clearpage
+\section{Method and Study Design}
+\wideplot{.92}{fig0_maze_layouts.pdf}{Breadth-first search (BFS) solutions in the static family and on each side of the two barrier changes. Orange outlines locate the blind pocket. The routes have equal length across static mazes even as their direction relative to the goal changes.}{fig:layouts}
+\cols
+\subsection{Geometry and reward}
+There are four cardinal actions. An invalid move leaves the state unchanged and consumes an interaction. The task pays one on entry to the goal and zero elsewhere. In each $11\times11$ static grid the 23 walkable cells form a tree. The unique solution from $S$ travels west $d$ times, north $10-d$ times, then east ten times, for $d\in\{0,2,4,6,8\}$. The two cells directly east of $S$ form a dead end. Entering the pocket immediately decreases distance, even when returning through $S$ is the only exit.
+
+Let $D(s)$ be Manhattan distance to the goal. On a cardinal grid, each away-step adds one and each toward-step subtracts one. Thus $L^*=D(S)+2d=20$ and $D(S)=20-2d$. Holding solution length fixed forces start--goal distance to covary with depth. BFS verifies each route independently. The family controls the graph size, route length and branch size, while varying the sequence and magnitude of shaping rewards encountered.
+
+Both changing mazes occupy $6\times9$ grids. A single barrier row has an initial right-hand opening in BlockingMaze. After 1,000 steps, that opening closes and a left-hand opening replaces it, increasing $L^*$ from 10 to 16. In ShortcutMaze the left route stays viable when a right opening appears after 3,000 steps, reducing $L^*$ from 16 to 10 (Fig.~\ref{fig:layouts}). The next interaction uses the changed layout even mid-episode. Resetting the agent preserves the global clock.
+
+\subsection{Six training reward rules}
+Let $\ph(s)=-D(s)/\dm$ with $\dm=\max_s D(s)$ over all grid coordinates, including walls. Write $\ph=\ph(s_t)$ and $\ph'=\ph(s_{t+1})$, with $\ph'=0$ on true goal termination. Training adds $F_t$ to the task reward. \emph{Sparse} uses $F_t=0$. \emph{Naive Dense} pays $\beta(1+\ph')/\dm$ at every step. \emph{Fixed PBRS} uses $\beta(\gamma\ph'-\ph)$ with constant $\beta$.
+\emph{Blind Decay} uses $\gamma\beta_{t+1}\ph'-\beta_t\ph$, multiplying $\beta_t$ by $2^{-1/250}$ every interaction. \emph{Naive Decay} uses $\beta_t(\gamma\ph'-\ph)$ with the adaptive schedule below. \emph{Strict Adaptive} uses the same schedule with the successor's updated weight.
+
+\topic{A fresh wall collision.} At distance $D>0$, fixed PBRS assigns a self-loop
+\begin{align}
+ F(s,s)&=(1-\gamma)\beta D/\dm, \label{eq:wall}\\
+ \delta_0&=F(s,s)+\gamma Q_0-Q_0 \nonumber\\
+          &=(1-\gamma)(\beta D/\dm-Q_0). \label{eq:error}
+\end{align}
+The actual value increment is $\alpha\delta_0$. All three targets agree when actions are tied at $Q_0$. With $Q_0=0.5$, every fresh collision has $\delta_0\le0$ at $\beta=0.5$. At $\beta=0.75$, states with $D/\dm>2/3$ admit positive updates. At $Q_0=0$, any positive weight favors a fresh collision at positive distance. This local calculation explains how failures can reinforce themselves before goal discovery. Subsequent values, competing actions and which states are visited determine the run-level outcome.
+
+\topic{A dense-reward counterexample.} In the static suite $\dm=20$. Beside $G$, repeatedly hitting a wall at $\beta=2$ yields $2(1-1/20)/20=0.095$ each step. Its continuing discounted value is $0.095/(1-0.95)=1.90$. Immediate goal entry yields $1+2/20=1.10$ and terminates. Delaying entry can therefore improve the dense objective even from one step away. Timeouts are administrative cuts with bootstrapping. The comparison concerns the underlying discounted task.
+\end{multicols}
+
+\clearpage
+\cols
+\subsection{A stagnation trigger and its boundary terms}
+The trigger uses a signal available online: consecutive interactions without an original goal. A period of failed exploration counts just as much as a period of repeated collisions. This choice permits a simple rule and makes its false alarms measurable. The counter $c$ starts at zero, rises on every goal-free transition, and clears on success. Every positive multiple of $\tau$ multiplies the current weight by $\eta$, with floor zero. Weight and counter carry across timeouts. In the recovery variant, each goal also restores a fraction $\rho=0.05$ of the gap to $\beta_0$. Irreversible attenuation uses $\rho=0$.
+
+\begin{center}
+\begin{minipage}{.98\linewidth}
+\hrule\smallskip
+\textbf{Algorithm 1. Strict adaptive shaping}\\[-2pt]
+\begin{algorithmic}
+\State Initialize $Q(s,a)\gets Q_0$, $c\gets0$, $\beta\gets\beta_0$
+\For{each budgeted transition $(s,a,r,s')$}
+  \State $b\gets\beta$
+  \If{$s'$ is a goal}
+    \State $c\gets0$, \quad $b\gets\beta+\rho(\beta_0-\beta)$
+  \Else
+    \State $c\gets c+1$
+    \If{$c\bmod\tau=0$}
+      \State $b\gets\max(0,\eta\beta)$
+    \EndIf
+  \EndIf
+  \State $F\gets\gamma b\ph(s')-\beta\ph(s)$
+  \State Update $Q(s,a)$ with $r+F$ and the TD target.
+  \State $\beta\gets b$. Reset position at goal or timeout.
+\EndFor
+\end{algorithmic}
+\smallskip\hrule
+\end{minipage}
+\end{center}
+
+Define $P_t=\beta_t\ph(s_t)$ along a realized trajectory segment of length $T$. Strict shaping has $F_t=\gamma P_{t+1}-P_t$. Expanding adjacent terms gives
+\begin{align}
+ \sum_{t=0}^{T-1}\gamma^t F_t
+ &= \sum_{t=1}^{T}\gamma^t P_t-\sum_{t=0}^{T-1}\gamma^t P_t \nonumber\\
+ &=-P_0+\gamma^T P_T . \label{eq:strict}
+\end{align}
+At goal entry $P_T=0$. At timeout or the budget boundary the last state can have nonzero potential. Dropping the boundary term there would manufacture an error even for exact strict shaping.
+
+Naive decay instead uses the old weight on the successor. Subtracting the strict expression on the \emph{same} path and schedule gives
+\begin{align}
+ F_t^{\rm naive}-F_t^{\rm strict}
+ &=\gamma(\beta_t-\beta_{t+1})\ph(s_{t+1}),\nonumber\\
+ R_T^{\rm naive}
+ &=\sum_{t=0}^{T-1}\gamma^{t+1}
+       (\beta_t-\beta_{t+1})\ph(s_{t+1}). \label{eq:res}
+\end{align}
+Here $R_T$ is the discounted bonus sum plus $P_0-\gamma^T P_T$. The correction can be nonzero at a nonterminal weight change. Blind decay also telescopes because it uses successive weights. Strict and naive training receive different rewards, so identical triggers need not produce identical weight histories on their respective training runs.
+
+\subsection{Learning and evaluation protocol}
+All agents start from the same physical state after a goal or timeout, use uniform initial entries $Q_0=0.5$, and follow an $\epsilon$-greedy behavior policy with random ties. For $r'_t=r_t+F_t$, the update is
+\begin{equation}
+ Q(s_t,a_t)\gets Q(s_t,a_t)+\alpha
+ [r'_t+\gamma I_t B_t-Q(s_t,a_t)] ,
+\end{equation}
+where $I_t=0$ only at true termination. At a timeout, $B_t$ is evaluated at the final physical $s'$, before reset. Q-learning uses $\max_a Q(s',a)$, SARSA uses $Q(s',a')$ for the sampled successor action, and Expected SARSA uses $(1-\epsilon)\max_aQ(s',a)+(\epsilon/4)\sum_aQ(s',a)$. SARSA carries the sampled action on continuing steps. We fix $\alpha=0.2$, $\gamma=0.95$ and $\epsilon=0.1$. A static episode is capped at 250 steps and a changing-maze episode at 400.
+
+Static, blocking and shortcut runs receive 10,000, 5,000 and 7,000 interactions respectively. Each method sees the same layout and task reward and uses an independent value table. Same-seed arms share random draws. Main outcomes count undiscounted \emph{original} goals. Shaped return, visitation and discounted residuals serve as diagnostics.
+
+Every 100 training interactions we freeze the current maze and evaluate one greedy route from $S$ using fixed state-specific, seed-specific tie choices. A repeated state proves a cycle under this deterministic policy. Stable attainment occurs on the third consecutive shortest-route checkpoint. A failed event contributes the entire observation window to its restricted time. We also report attainment so that censoring remains visible.
+
+Means and paired differences use seeds 0--29. Pointwise 95\% percentile intervals resample whole seed rows 2,000 times with RNG seed 462. Paired intervals resample within-seed differences. Binary rates use Wilson intervals. Repeated sparse arms and shared configurations do not supply additional replicates. Seeds 0--4 informed the weight grid and initialization and appear in the final sample. All intervals are exploratory and unadjusted for multiple comparisons.
+\end{multicols}
+
+\clearpage
+\section{Experiments and Analysis}
+\subsection{E1. Where fixed shaping changes sign}
+\wideplot{.91}{fig1_static_detour_boundary.pdf}{Each column holds the weight fixed as detour depth increases. The upper panels include censored runs at the budget limit. The lower panels show paired differences in original goals. Crossing zero between columns locates a transition between sampled weights.}{fig:static}
+\begin{center}
+\captionof{table}{Fixed PBRS minus sparse Q-learning. Entries are mean within-seed differences in original goals per 10,000 interactions. Positive values favor fixed shaping.}\label{tab:boundary}
+\smallskip
+\begin{tabular}{lrrrrr}
+\toprule
+Initial weight & $d=0$ & $d=2$ & $d=4$ & $d=6$ & $d=8$\\
+\midrule
+$0.25$ & $+106.97$ & $+94.07$ & $+80.43$ & $+61.20$ & $+39.13$\\
+$0.50$ & $+119.17$ & $+91.17$ & $+71.83$ & $+48.43$ & $+18.40$\\
+$0.75$ & $-182.73$ & $-303.33$ & $-303.00$ & $-276.80$ & $-129.03$\\
+$1.00$ & $-272.60$ & $-304.23$ & $-303.50$ & $-304.13$ & $-304.00$\\
+$2.00$ & $-291.50$ & $-304.40$ & $-303.67$ & $-304.23$ & $-304.33$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\cols
+At each tested weight the mean advantage kept the same sign across all five depths (Table~\ref{tab:boundary}). H1's proposed depth-only crossover failed. Depth still mattered: at $\beta=0.5$ the aligned layout gained 119.17 goals (95\% CI $[109.40,128.07]$). By $d=8$ this gain had shrunk to 18.40 ($[16.80,20.07]$). Every paired difference was positive at both endpoints. A small potential supplied useful feedback even when it pointed into the pocket at the start.
+
+At $\beta=0.75$, the largest losses occurred at intermediate depths. The loss at $d=8$ was smaller than at $d=2$ despite the longer required detour. At $d=8$, all fixed runs eventually met the stable optimal-route criterion at this weight, yet earned 129.03 fewer goals than sparse on average. Late attainment can coexist with a large loss in cumulative reward (Fig.~\ref{fig:static}).
+
+Equation~\eqref{eq:error} locates the first opportunity for a fresh wall action to gain value as weight increases. At $\beta=0.75$ and $\dm=20$, only distances above $13\frac13$ qualify. At $d=8$ the start is four steps from the goal and the farthest point on the traversable route is twelve steps away. Fresh collisions on that maze therefore cannot by themselves explain the loss at $\beta=0.75$. Motion away from the goal still incurs an adverse shaping difference and repeated experience changes the bootstrap values. The local inequality helps interpret the weight boundary without identifying a universal critical $\beta$.
+
+Strict attenuation improved on fixed shaping in all fifteen depth--weight cells with $\beta\ge0.75$. At $\beta=1$ its means ranged from 318.90 to 349.07 goals across depths. At $\beta=2$ it recovered 256.57--311.30 goals, yet lagged sparse by 46.97 goals on the aligned maze. These results support H2's static prediction relative to fixed shaping.
+\end{multicols}
+
+\clearpage
+\subsection{E2. A gate can be discovered long before a policy recovers}
+\wideplot{.88}{fig2_changing_mazes.pdf}{Original goals and restricted recovery times for the changing mazes. Dashed vertical lines mark the switch. The middle panels require a successful training episode through the new gate. The right panels require three successive optimal greedy checks through it.}{fig:change}
+\begin{center}
+\captionof{table}{Post-change outcomes at $\beta_0=1$ (sparse uses zero bonus). Goals are means. Gate counts give the number of seeds attaining the training or stable greedy event within the 4,000-step post-change window.}\label{tab:gates}
+\smallskip
+\begin{tabular}{lrrr@{\qquad}rrr}
+\toprule
+&\multicolumn{3}{c}{BlockingMaze}&\multicolumn{3}{c}{ShortcutMaze}\\
+\cmidrule(r){2-4}\cmidrule(l){5-7}
+Rule & Goals & First/30 & Stable/30 & Goals & First/30 & Stable/30\\
+\midrule
+Sparse           & 67.87 & 30 & 16 & 274.90 & 30 & 23\\
+Naive Dense      &  0.03 &  0 &  0 &  22.03 & 15 &  1\\
+Fixed PBRS       &  0.37 &  2 &  0 & 336.50 & 30 & 30\\
+Blind Decay      & 28.53 & 30 &  0 & 277.20 & 30 & 27\\
+Naive Decay      & 13.47 & 30 &  0 & 267.63 & 30 & 22\\
+Strict Adaptive  & 13.53 & 30 &  0 & 267.97 & 30 & 23\\
+\bottomrule
+\end{tabular}
+\end{center}
+\cols
+\topic{Closing the old route.} Strict Adaptive raised first new-route attainment from 2/30 under fixed PBRS to 30/30 (Wilson 95\% CI for the latter, $[88.65\%,100\%]$). A gate event requires a wholly post-switch training episode whose last northbound crossing goes through the new opening and ends at $G$. Even a goal credited immediately after the switch can fail this test. Blind and sparse also discovered the gate in every seed (Table~\ref{tab:gates}).
+
+The mean restricted wait for a first new-route goal was 2,154.90 steps with Strict Adaptive, 1,098.27 with Blind Decay and 461.70 with sparse. Strict gained 13.17 post-change goals over fixed ($[11.63,15.00]$) and lost 54.33 to sparse ($[-57.87,-50.67]$, strict minus sparse). No strict run reached stable shortest-route performance. Sparse achieved it in 16/30 runs. H2 holds for discovery after blocking, with a clear limit on subsequent exploitation.
+
+The earlier right-hand route delivered frequent goals, so the strict trigger carried a mean weight of 0.93 into the switch. Blind decay had already reduced its weight to 0.0625. Reducing $\beta$ attenuates later shaping updates while retaining the Q entries that made the old route attractive. Correcting those entries requires further visits. Post-change arrivals near the blocked gate averaged 1,008.73 under Strict Adaptive and 596.37 under sparse. This pattern is consistent with stale pre-switch values and delayed attenuation. A Q-reset control would be needed to isolate the effect of retained values.
+
+\topic{Opening a shortcut.} The right-hand gate makes distance informative again. Fixed shaping produced 336.50 post-change goals and every fixed learner attained a stable optimal route. Irreversible strict decay entered the switch with mean weight 0.0604 and achieved stable shortcut use in 23/30 runs. Its post-change goal difference from sparse was $-6.93$ ($[-21.33,6.10]$). The old left route still pays, so total goals after opening can conceal continued use of that longer route. Figure~\ref{fig:change} distinguishes the routes by how the barrier was actually crossed.
+\end{multicols}
+
+\clearpage
+\subsection{E3. Where training goes and what the TD target changes}
+\wideplot{.98}{fig3_mechanisms_and_heatmaps.pdf}{Heatmaps pool arrivals over seeds. Overlays show seed zero's last completed training episode and final greedy path. The rightmost column reports the mean of the largest absolute segment residual in each run, including the last partial episode.}{fig:mechanism}
+\cols
+\topic{Where the steps went.} At $d=8,\ \beta=1$, fixed PBRS averaged 3,047.73 arrivals in the two-cell pocket and 0.33 original goals. Strict Adaptive averaged 741.67 arrivals and 319.60 goals. Collisions count as arrivals in the state the agent remains in. Thus the map measures time spent in the pocket, including attempts to push farther toward the goal. The trajectories in Fig.~\ref{fig:mechanism} illustrate how an exploratory training episode can depart from the deterministic greedy route. The heatmaps and estimates aggregate over all seeds.
+
+Blind Decay also released the learner from the pocket (700.43 visits, 305.27 goals). Naive Decay yielded 738.23 visits and 320.30 goals. Combined with the $\beta=2$ dense arm's 0.00 original goals despite 851.32 units of undiscounted shaped return, these comparisons show why a reward curve alone cannot identify the failure. The dense arm can accrue utility by staying near $G$. Fixed PBRS has an invariant objective but can spend almost its entire training budget without reaching $G$.
+
+\topic{Does strict telescoping cause the rescue?} At $d=8$, the mean per-seed peak $|R_T|$ was $1.33\times10^{-16}$ for strict and $2.40494\times10^{-7}$ for naive decay. In BlockingMaze the corresponding full-run means were $8.36\times10^{-16}$ and $1.31\times10^{-3}$. Strict residuals match floating-point roundoff. With $\tau$ equal to the 250-step static cap, each reduction falls on the last transition of a timeout. Its one-step defect therefore enters the segment with multiplier $\gamma^{249}$; Eq.~\eqref{eq:res} includes the additional $\gamma$ inside that defect. A 400-step cap on BlockingMaze allows reductions earlier in a segment.
+
+On the deep detour, strict minus naive was $-0.70$ original goals (95\% paired CI $[-2.77,1.20]$). Attenuation is the empirical feature shared by the rescued methods. Using the new successor weight gives exact telescoping with the same environment budget and schedule bookkeeping. The small static interval concerns this endpoint and timeout schedule; the two reward sequences can still yield different policies.
+
+\topic{Course TD-control comparison.} Figure~\ref{fig:stress} (top) holds the reward arm and budget fixed and changes the successor backup from Lecture 3 and Notebook 2. For strict shaping at $\beta=1$, Q-learning, SARSA and Expected SARSA obtained 349.07, 367.47 and 369.07 original goals on $d=0$, respectively. On $d=8$ the means were 319.60, 314.50 and 317.83. BlockingMaze full-run means were 77.80, 91.13 and 89.10. An on-policy target values the exploratory actions the behavior policy will actually take. Expected SARSA averages this action randomness conditional on the current table. Both variations preserve the deep-detour rescue. The ordering changes with the maze.
+\end{multicols}
+
+\clearpage
+\subsection{E4. When to reduce or restore the weight}
+\wideplot{.69}{fig4_algo_and_stress_tests.pdf}{Original goals under three TD targets (top), strict minus sparse goals as the window and reduction factor vary (middle), and shortcut recovery after restoring weight on success (bottom). Blocking heatmaps and TD panels use full-run goals.}{fig:stress}
+\cols
+\captionof{table}{Aligned-maze sensitivity and shortcut recovery. Early cuts count reductions before the first original goal.}\label{tab:stress}
+\begin{center}\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Aligned, $\beta_0=\eta=0.5$ & Goals & Early cuts\\
+\midrule
+$\tau=25$ & 303.03 & 8.60\\
+$\tau=250$ & 425.47 & 0.33\\
+\midrule
+Shortcut, $\beta_0=1$ & Post goals & Stable\\
+\midrule
+Irreversible & 267.97 & 76.7\%\\
+Gentle recovery & 341.47 & 100.0\%\\
+\bottomrule
+\end{tabular}\end{center}
+A short window discards helpful guidance before the first success on the aligned maze (Table~\ref{tab:stress}). At the opposite extreme, $\tau=1000$, $\eta=0.9$, $\beta_0=1$ remove little weight after a long wait. Strict then fell 143.53 and 89.83 goals below sparse at $d=0$ and $d=8$, respectively. A trigger measures elapsed failure, which also occurs during ordinary exploration.
+
+With gentle recovery on ShortcutMaze, each goal restores 5\% of the remaining gap to the initial weight. Recovery added 73.50 post-change goals (paired 95\% CI $[63.10,85.83]$), with 30 wins in 30 pairs. Stable shortcut attainment rose from 76.7\% to 100.0\%, supporting H3. Recovery runs before the opening as well, so its measured benefit includes changes accumulated before the switch.
+
+\section{Discussion, Limitations, and Conclusion}
+A useful first diagnostic is the sign of a fresh wall update, followed by where the learner actually spends its interactions. At modest weights the distance signal helped even on a deep detour. Stronger shaping made route discovery fragile. Attenuation preserved much of the available budget in these cases, but delay was costly after blocking. A successful exploratory traversal still leaves the learner with many competing actions valued under the previous layout.
+
+These conclusions concern deterministic tabular mazes, a common pilot-selected $Q_0=0.5$, fixed interaction budgets and correlated geometric changes. Moving the start changes potential magnitude as well as detour depth. Reusing pilot seeds limits confirmatory inference. The adaptive schedule depends on history while the value table uses physical states alone. Equation~\eqref{eq:strict} certifies a pathwise identity; a convergence claim for this learner would require additional analysis.
+
+Resetting selected Q entries at the switch, or applying Dyna updates with a refreshed model, would test the stale-value explanation. With function approximation, shared parameters could also spread the collision bias to unvisited states. The shortcut results make a case for restoring guidance when the environment brings it back into alignment.
+\end{multicols}
+
+\clearpage
+\begin{multicols}{2}
+\bibliographystyle{plainnat}
+\IfFileExists{paper/references.bib}{\bibliography{paper/references}}{\bibliography{references}}
+\end{multicols}
+\appendix
+\section{Initialization pilot}
+Before choosing the main protocol, we compared two common initial values on seeds 0--4. On the aligned maze at $\beta=1$, the means below count original goals in 10,000 interactions. The zero-initialization archives are in \texpath{pilot/zero_init_raw/}. The repeat with $Q_0=0.5$ uses \texpath{pilot/results/raw/}.
+\begin{center}
+\begin{tabular}{lrrr}
+\toprule
+Initial action value & Sparse & Fixed PBRS & Strict Adaptive\\
+\midrule
+$0$ & 12.6 & 0.0 & 0.2\\
+$0.5$ & 304.8 & 5.4 & 340.8\\
+\bottomrule
+\end{tabular}
+\end{center}
+At zero initialization, a positive shaping bonus can increase a fresh wall action immediately. Sparse learning also lacks the incentive to try untouched optimistic actions after updates on a zero-reward path. These mechanisms accord with the observed pilot collapse. The pilot motivated one shared initialization for every main arm, inclusion of the intermediate weight 0.75, and a stress test at the helpful weight 0.5. Those choices condition the final results. The pilot repeats are not independent confirmation.
+
+\clearpage
+\section{Hyperparameters and reproducibility}
+\begin{center}\small
+\begin{tabular}{@{}lp{.69\linewidth}@{}}
+\toprule
+Setting & Values and implementation\\
+\midrule
+Control & Four cardinal actions, $\alpha=0.2$, $\epsilon=0.1$, $\gamma=0.95$, $Q_0=0.5$.
+Q-learning is the default. E3 also uses SARSA and Expected SARSA on $d=0$, $d=8$ and BlockingMaze with sparse, dense, fixed and strict rewards.\\
+E1 and E2 & E1 crosses $d=0,2,4,6,8$ with $\beta=0.25,0.5,0.75,1,2$ and six rules. E2 uses each rule on both changing mazes at initial weight one (zero bonus for sparse).\\
+Schedules & Default $\tau=250$, $\eta=0.5$, lower bound zero. Blind half-life 250 interactions. E4 crosses $\tau=25,250,1000$, $\eta=0.25,0.5,0.9$ and $\beta_0=0.5,1$ on $d=0$, $d=8$ and BlockingMaze. Shortcut recovery uses $\rho=0.05$ per goal versus zero.\\
+Budgets & Static 10,000 steps (cap 250), blocking 5,000 and shortcut 7,000 steps (cap 400). Evaluation every 100 interactions. Three consecutive optimal greedy checkpoints define stable attainment.\\
+Randomness & Training seeds 0--29, seed-specific frozen greedy ties. Seed-bootstrap RNG 462, 2,000 resamples, pointwise 95\% intervals. The changing-maze trap is rows 4--5, columns 7--8 (zero indexed).\\
+\bottomrule
+\end{tabular}
+\end{center}
+\noindent From the project root, the tested PowerShell commands are
+\begin{verbatim}
+$python = '..\tmp\nb3_venv\Scripts\python.exe'
+& $python -m unittest discover -s tests -v
+& $python -m src.envs
+& $python run_all.py --pilot
+& $python run_all.py --seeds 30
+& $python run_all.py --plot-only
+\end{verbatim}
+\noindent The pilot command uses the current $Q_0=0.5$. Historical zero-initialization outcomes are preserved separately. The full run recorded 35.54\,s wall time on one CPU process, including 27.37\,s for the training phase, with Python 3.12.7, NumPy 2.5.3 and Matplotlib 3.11.1 (\texpath{results/execution.json}). The raw JSON files record arm order. The matching NumPy archives contain individual seed outcomes. \texpath{results/summary.json} stores the estimates and paired intervals.
+
+\section{Code reuse and AI-use disclosure template}
+\textbf{Course and published material.} Grid transitions and barrier layouts adapt the supplied NB4 environment and the changing-maze examples in \citet{sutton2018}. TD targets follow the NB2 \texttt{td\_control} exercise. The fixed and dynamic shaping formulas follow \citet{ng1999} and \citet{devlin2012}. The controlled detours, stagnation and recovery schedules, and paired comparisons are the project-specific components.
+
+\textbf{For the team to complete before submission.} Replace the author placeholders and record each member's actual contributions. Draft disclosure: \emph{OpenAI Codex assisted with drafting the paper and proposal, checking numerical claims against the saved outputs, and checking the LaTeX build. [List any further AI tools and their roles in code, analysis, or figures.] [Describe the checks each team member personally performed and any substantive corrections.]} The proposed division of labor does not establish who completed the work.
+\end{document}

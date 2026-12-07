@@ -1,0 +1,80 @@
+[
+  {
+    "method": "sparse",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E2"
+    ]
+  },
+  {
+    "method": "naive_dense",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E2"
+    ]
+  },
+  {
+    "method": "fixed_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E2"
+    ]
+  },
+  {
+    "method": "blind_decay_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E2"
+    ]
+  },
+  {
+    "method": "naive_decay_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E2"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": false,
+    "suites": [
+      "E2",
+      "E4_recovery"
+    ]
+  },
+  {
+    "method": "adaptive_dyn_pbrs",
+    "beta": 1.0,
+    "algo": "q_learning",
+    "tau": 250,
+    "eta": 0.5,
+    "recover": true,
+    "suites": [
+      "E4_recovery"
+    ]
+  }
+]
